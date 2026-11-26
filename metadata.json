@@ -1,0 +1,6 @@
+{
+  "name": "Stillroom",
+  "description": "Offline-first generative soundscapes, audio-reactive visuals, and tactile breathwork tuned to your circadian rhythm.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

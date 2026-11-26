@@ -1,0 +1,838 @@
+<!doctype html>
+<html lang="en" data-state="focus">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>Stillroom</title>
+    <meta
+      name="description"
+      content="Offline-first generative soundscapes, full-screen audio-reactive visuals, and tactile breathwork tuned to your circadian rhythm."
+    />
+    <meta property="og:title" content="Stillroom" />
+    <meta
+      property="og:description"
+      content="Offline-first generative soundscapes, full-screen audio-reactive visuals, and tactile breathwork tuned to your circadian rhythm."
+    />
+    <meta property="og:type" content="website" />
+    <meta name="twitter:card" content="summary_large_image" />
+
+    <!-- PWA & iOS Safari Compliance -->
+    <meta name="theme-color" content="#000000" id="theme-color-meta" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="Stillroom" />
+    <link rel="manifest" href="/manifest.json" />
+    <link rel="icon" type="image/svg+xml" href="/icon.svg" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+
+    <!-- Typography (cached offline by sw.js, crisp system fallback offline) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500&family=IBM+Plex+Mono:wght@400;500&family=Outfit:wght@300;400;500&display=swap"
+      rel="stylesheet"
+    />
+
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body>
+    <!-- Full-Viewport 60fps Audio-Reactive Generative Canvas -->
+    <canvas id="stillroom-canvas" aria-label="Interactive generative visual canvas"></canvas>
+
+    <!-- Cinema / Dim Mode Tap-to-Wake Layer -->
+    <div id="dim-wake-layer" class="dim-wake-layer" aria-hidden="true"></div>
+
+    <!-- Quiet Offline Mode Indicator -->
+    <div id="offline-notice" class="offline-notice" role="status" aria-live="polite">
+      Offline · Running locally
+    </div>
+
+    <!-- Transient Toast Notification -->
+    <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+    <!-- ================================================================
+         4-Step Minimalist Black & White Onboarding Flow
+         ================================================================ -->
+    <section
+      id="onboarding-overlay"
+      class="onboarding-overlay is-hidden"
+      aria-label="Stillroom Setup"
+    >
+      <div class="onboarding-header">
+        <span class="onboarding-brand">Stillroom</span>
+        <button id="onboarding-skip" class="skip-btn" type="button">Skip</button>
+      </div>
+
+      <div class="onboarding-body">
+        <!-- Step 1: Minimalist Welcome -->
+        <div class="onboarding-step welcome-step is-active" data-step="1">
+          <h1 class="onboarding-headline">Step out of the noise.</h1>
+          <button id="onboarding-begin" class="primary-cta" type="button">Begin</button>
+        </div>
+
+        <!-- Step 2: Monochrome State Selection -->
+        <div class="onboarding-step" data-step="2">
+          <h2 class="onboarding-headline">What does your mind need right now?</h2>
+          <div class="intent-grid" role="radiogroup" aria-label="Choose mental state">
+            <button
+              class="intent-card"
+              type="button"
+              data-intent="focus"
+              aria-checked="false"
+              role="radio"
+            >
+              <div class="intent-card-title">Focus</div>
+              <div class="intent-card-desc">Deep Flow, Study Beats, Colored Noise, Clarity Drone.</div>
+            </button>
+            <button
+              class="intent-card"
+              type="button"
+              data-intent="relax"
+              aria-checked="false"
+              role="radio"
+            >
+              <div class="intent-card-title">Relax</div>
+              <div class="intent-card-desc">Liquid Calm, Rainy Window, Forest Breeze, Spatial Orbit.</div>
+            </button>
+            <button
+              class="intent-card"
+              type="button"
+              data-intent="sleep"
+              aria-checked="false"
+              role="radio"
+            >
+              <div class="intent-card-title">Sleep</div>
+              <div class="intent-card-desc">Deep Sleep, Hibernation, Night Rain, Power Nap.</div>
+            </button>
+            <button
+              class="intent-card"
+              type="button"
+              data-intent="decompress"
+              aria-checked="false"
+              role="radio"
+            >
+              <div class="intent-card-title">Decompress</div>
+              <div class="intent-card-desc">Cortisol Flush, Solfeggio 528Hz, Wind-Down, Reset.</div>
+            </button>
+          </div>
+          <button id="onboarding-intent-next" class="primary-cta" type="button" disabled>
+            Continue
+          </button>
+        </div>
+
+        <!-- Step 3: Minimalist 24-Hour Circadian Rhythm Curve -->
+        <div class="onboarding-step" data-step="3">
+          <h2 class="onboarding-headline">Your circadian rhythm</h2>
+          <p class="onboarding-sub">
+            Set wake and sleep times to tune your soundscape to your daily rhythm.
+          </p>
+
+          <div class="circadian-panel">
+            <div class="circadian-curve-wrap">
+              <svg
+                id="circadian-svg"
+                class="circadian-svg"
+                viewBox="0 0 460 128"
+                role="img"
+                aria-label="24-hour circadian energy curve"
+              >
+                <defs>
+                  <linearGradient id="curve-stroke-grad" x1="0%" y1="0%" x2="100%" y2="0%">
+                    <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.32" />
+                    <stop offset="50%" stop-color="#FFFFFF" stop-opacity="1" />
+                    <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0.32" />
+                  </linearGradient>
+                  <linearGradient id="curve-fill-grad" x1="0%" y1="0%" x2="0%" y2="100%">
+                    <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.08" />
+                    <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0" />
+                  </linearGradient>
+                </defs>
+
+                <!-- Horizontal baseline -->
+                <line
+                  x1="10"
+                  y1="66"
+                  x2="450"
+                  y2="66"
+                  stroke="rgba(255,255,255,0.12)"
+                  stroke-dasharray="2 5"
+                  stroke-width="1"
+                />
+
+                <!-- Wake / Sleep hairline markers -->
+                <line id="svg-wake-line" x1="138" y1="16" x2="138" y2="112" stroke="rgba(255,255,255,0.2)" stroke-width="1" />
+                <line id="svg-sleep-line" x1="430" y1="16" x2="430" y2="112" stroke="rgba(255,255,255,0.2)" stroke-width="1" />
+
+                <!-- Area fill & sine energy curve -->
+                <path id="svg-curve-area" d="" fill="url(#curve-fill-grad)" />
+                <path
+                  id="svg-curve-path"
+                  d=""
+                  fill="none"
+                  stroke="url(#curve-stroke-grad)"
+                  stroke-width="1.8"
+                  stroke-linecap="round"
+                />
+
+                <!-- Current-Time Marker (Crisp Monochrome Ring + Dot) -->
+                <circle
+                  id="svg-now-halo"
+                  cx="230"
+                  cy="64"
+                  r="9"
+                  fill="none"
+                  stroke="#FFFFFF"
+                  stroke-opacity="0.35"
+                  stroke-width="1"
+                />
+                <circle
+                  id="svg-now-dot"
+                  cx="230"
+                  cy="64"
+                  r="4"
+                  fill="#FFFFFF"
+                />
+              </svg>
+
+              <div class="circadian-axis tabular" aria-hidden="true">
+                <span>00:00</span>
+                <span>06:00</span>
+                <span>12:00</span>
+                <span>18:00</span>
+                <span>24:00</span>
+              </div>
+            </div>
+
+            <div class="circadian-live-row">
+              <span class="circadian-preview-phase" id="ob-phase-name">Afternoon Dip</span>
+              <span class="circadian-preview-note" id="ob-phase-summary">
+                Balanced warmth · Steady restorative cadence
+              </span>
+            </div>
+
+            <div class="circadian-inputs">
+              <div class="field-group">
+                <label class="field-label" for="ob-name">Name (optional)</label>
+                <input
+                  id="ob-name"
+                  class="text-input"
+                  type="text"
+                  maxlength="32"
+                  placeholder="Optional"
+                  autocomplete="given-name"
+                />
+              </div>
+              <div class="field-group">
+                <label class="field-label" for="ob-wake">Wake</label>
+                <input id="ob-wake" class="time-input tabular" type="time" value="07:00" />
+              </div>
+              <div class="field-group">
+                <label class="field-label" for="ob-sleep">Sleep</label>
+                <input id="ob-sleep" class="time-input tabular" type="time" value="23:00" />
+              </div>
+            </div>
+          </div>
+
+          <button id="onboarding-calibrate" class="primary-cta" type="button">
+            Enter Stillroom
+          </button>
+        </div>
+
+        <!-- Step 4: Minimalist Calibration -->
+        <div class="onboarding-step calibration-step" data-step="4">
+          <p class="calibration-label" id="calibration-text">Tuning your room…</p>
+          <p class="calibration-sub" id="calibration-sub">
+            Synthesizing procedural soundscape
+          </p>
+        </div>
+      </div>
+
+      <div class="onboarding-progress" id="onboarding-progress" aria-hidden="true">
+        <span class="step-pip is-active" data-pip="1"></span>
+        <span class="step-pip" data-pip="2"></span>
+        <span class="step-pip" data-pip="3"></span>
+        <span class="step-pip" data-pip="4"></span>
+      </div>
+    </section>
+
+    <!-- ================================================================
+         Main Stillroom Interface (Auto-Fades after 5s Inactivity)
+         ================================================================ -->
+    <main id="room-shell" class="room-shell is-hidden">
+      <!-- Minimal Top Bar -->
+      <header class="top-bar ui-chrome">
+        <div class="brand-group">
+          <span class="brand-wordmark">Stillroom</span>
+          <span class="circadian-meta" id="header-context">Afternoon Dip</span>
+        </div>
+
+        <div class="top-actions">
+          <div class="volume-control-wrap">
+            <button
+              id="btn-volume-toggle"
+              class="icon-btn"
+              type="button"
+              aria-expanded="false"
+              aria-controls="volume-popover"
+              aria-label="Adjust volume"
+              title="Volume"
+            >
+              <svg id="icon-top-vol-on" viewBox="0 0 24 24" aria-hidden="true">
+                <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
+                <path d="M15.54 8.46a5 5 0 0 1 0 7.07" />
+                <path d="M19.07 4.93a10 10 0 0 1 0 14.14" />
+              </svg>
+              <svg id="icon-top-vol-muted" viewBox="0 0 24 24" aria-hidden="true" style="display: none">
+                <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
+                <line x1="23" y1="9" x2="17" y2="15" />
+                <line x1="17" y1="9" x2="23" y2="15" />
+              </svg>
+              <span class="icon-btn-label">Volume</span>
+            </button>
+
+            <div
+              id="volume-popover"
+              class="volume-popover"
+              role="dialog"
+              aria-label="Master volume"
+              aria-hidden="true"
+            >
+              <button
+                id="btn-volume-mute"
+                class="volume-icon-btn"
+                type="button"
+                aria-pressed="false"
+                aria-label="Mute volume"
+                title="Mute / Unmute"
+              >
+                <svg id="icon-vol-on" viewBox="0 0 24 24" aria-hidden="true">
+                  <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
+                  <path d="M15.54 8.46a5 5 0 0 1 0 7.07" />
+                </svg>
+                <svg id="icon-vol-muted" viewBox="0 0 24 24" aria-hidden="true" style="display: none">
+                  <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
+                  <line x1="23" y1="9" x2="17" y2="15" />
+                  <line x1="17" y1="9" x2="23" y2="15" />
+                </svg>
+              </button>
+
+              <button
+                id="btn-volume-down"
+                class="volume-step-btn"
+                type="button"
+                aria-label="Decrease volume"
+                title="Decrease volume"
+              >
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <line x1="5" y1="12" x2="19" y2="12" />
+                </svg>
+              </button>
+
+              <input
+                id="quick-volume-slider"
+                class="range-input volume-slider"
+                type="range"
+                min="0"
+                max="100"
+                value="78"
+                aria-label="Master volume"
+              />
+
+              <button
+                id="btn-volume-up"
+                class="volume-step-btn"
+                type="button"
+                aria-label="Increase volume"
+                title="Increase volume"
+              >
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <line x1="12" y1="5" x2="12" y2="19" />
+                  <line x1="5" y1="12" x2="19" y2="12" />
+                </svg>
+              </button>
+
+              <span id="quick-volume-value" class="volume-readout tabular">78%</span>
+            </div>
+          </div>
+
+          <button
+            id="btn-top-install"
+            class="icon-btn"
+            type="button"
+            aria-label="Install Stillroom app"
+            title="Install Stillroom"
+            style="display: none"
+          >
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M12 3v12" />
+              <polyline points="7 10 12 15 17 10" />
+              <path d="M5 20h14" />
+            </svg>
+            <span class="icon-btn-label">Install</span>
+          </button>
+          <button
+            id="btn-dim"
+            class="icon-btn"
+            type="button"
+            aria-pressed="false"
+            aria-label="Cinema mode (hide interface)"
+            title="Cinema Mode"
+          >
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
+            </svg>
+            <span class="icon-btn-label">Cinema</span>
+          </button>
+          <button
+            id="btn-profile"
+            class="icon-btn"
+            type="button"
+            aria-label="Open profile and local backup"
+            title="Profile"
+          >
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="12" cy="8" r="4" />
+              <path d="M4 20c0-3.8 3.6-6.5 8-6.5s8 2.7 8 6.5" />
+            </svg>
+            <span class="icon-btn-label">Profile</span>
+          </button>
+        </div>
+      </header>
+
+      <!-- Unobstructed Center Visual & Breathwork Tunnel Typography -->
+      <section class="center-stage" aria-live="polite">
+        <div id="breath-readout" class="breath-readout">
+          <div id="breath-phase-label" class="breath-phase-label">Inhale</div>
+          <div id="breath-phase-count" class="breath-phase-count tabular">4</div>
+        </div>
+      </section>
+
+      <!-- Floating Bottom Dock -->
+      <footer id="bottom-dock" class="bottom-dock ui-chrome">
+        <!-- Play / Pause & Session Countdown -->
+        <div class="transport-row">
+          <div id="sleep-fade-note" class="sleep-fade-note">Gradual 2-minute fade-out active</div>
+          <div class="transport-core">
+            <div id="active-subsound-label" class="transport-sub-label">Deep Flow</div>
+            <button
+              id="btn-play-toggle"
+              class="play-btn"
+              type="button"
+              aria-label="Play soundscape"
+            >
+              <svg id="icon-play" viewBox="0 0 24 24" aria-hidden="true">
+                <polygon points="8,5 19,12 8,19" />
+              </svg>
+              <svg id="icon-pause" viewBox="0 0 24 24" aria-hidden="true" style="display: none">
+                <rect x="6.5" y="5" width="3.8" height="14" rx="1" />
+                <rect x="13.7" y="5" width="3.8" height="14" rx="1" />
+              </svg>
+            </button>
+            <div id="timer-display" class="timer-display tabular">25:00</div>
+          </div>
+        </div>
+
+        <!-- Timer Selector & Sheet Triggers -->
+        <div class="utility-row">
+          <div class="timer-group" role="group" aria-label="Session duration">
+            <button class="timer-btn tabular" type="button" data-minutes="10">10m</button>
+            <button class="timer-btn tabular is-active" type="button" data-minutes="25">25m</button>
+            <button class="timer-btn tabular" type="button" data-minutes="30">30m</button>
+            <button class="timer-btn tabular" type="button" data-minutes="45">45m</button>
+            <button class="timer-btn" type="button" data-minutes="inf" aria-label="Infinite duration">∞</button>
+          </div>
+
+          <div class="sheet-triggers">
+            <button id="btn-breath-sheet" class="utility-btn" type="button">
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <circle cx="12" cy="12" r="7" />
+                <circle cx="12" cy="12" r="2.5" />
+              </svg>
+              <span id="breath-btn-label">Breathe</span>
+            </button>
+            <button id="btn-mixer-sheet" class="utility-btn" type="button">
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <line x1="4" y1="6" x2="20" y2="6" />
+                <circle cx="9" cy="6" r="2" />
+                <line x1="4" y1="12" x2="20" y2="12" />
+                <circle cx="15" cy="12" r="2" />
+                <line x1="4" y1="18" x2="20" y2="18" />
+                <circle cx="10" cy="18" r="2" />
+              </svg>
+              <span>Mixer</span>
+            </button>
+            <button id="btn-rooms-sheet" class="utility-btn" type="button">
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M5 4h14a1 1 0 0 1 1 1v15l-8-4-8 4V5a1 1 0 0 1 1-1z" />
+              </svg>
+              <span>Rooms</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- 4 Selectable Sub-Soundscapes for Active State -->
+        <div id="subsound-bar" class="subsound-bar" role="tablist" aria-label="Sub-soundscapes"></div>
+
+        <!-- 4-State Bottom Mode Switcher -->
+        <nav class="mode-switcher" aria-label="Soundscape modes">
+          <button class="mode-tab is-active" type="button" data-state="focus" aria-current="page">
+            Focus
+          </button>
+          <button class="mode-tab" type="button" data-state="relax">Relax</button>
+          <button class="mode-tab" type="button" data-state="sleep">Sleep</button>
+          <button class="mode-tab" type="button" data-state="decompress">Decompress</button>
+        </nav>
+      </footer>
+    </main>
+
+    <!-- ================================================================
+         Slide-Up Frosted Glass Drawers
+         ================================================================ -->
+    <div id="sheet-backdrop" class="sheet-backdrop" aria-hidden="true"></div>
+
+    <!-- 1. Sound Mixer Drawer -->
+    <aside
+      id="sheet-mixer"
+      class="sheet"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="mixer-title"
+    >
+      <div class="sheet-handle" aria-hidden="true"></div>
+      <div class="sheet-header">
+        <div>
+          <h2 id="mixer-title" class="sheet-title">Sound Mixer</h2>
+          <p class="sheet-subtitle" id="mixer-circadian-note">Auto-tuned for Afternoon Dip</p>
+        </div>
+        <button class="close-btn" type="button" data-close-sheet aria-label="Close mixer">
+          <svg width="20" height="20" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1.7">
+            <line x1="6" y1="6" x2="18" y2="18" />
+            <line x1="18" y1="6" x2="6" y2="18" />
+          </svg>
+        </button>
+      </div>
+
+      <div class="mixer-list">
+        <div class="slider-item">
+          <div class="slider-top">
+            <label for="mix-atmosphere" class="slider-name">
+              Atmosphere <span class="slider-hint">Noise &amp; texture</span>
+            </label>
+            <span id="val-atmosphere" class="slider-value tabular">72%</span>
+          </div>
+          <input id="mix-atmosphere" class="range-input" type="range" min="0" max="100" value="72" />
+        </div>
+
+        <div class="slider-item">
+          <div class="slider-top">
+            <label for="mix-harmonics" class="slider-name">
+              Harmonics <span class="slider-hint">Drones &amp; chimes</span>
+            </label>
+            <span id="val-harmonics" class="slider-value tabular">64%</span>
+          </div>
+          <input id="mix-harmonics" class="range-input" type="range" min="0" max="100" value="64" />
+        </div>
+
+        <div class="slider-item">
+          <div class="slider-top">
+            <label for="mix-pulse" class="slider-name">
+              Pulse <span class="slider-hint">Rhythm &amp; swell</span>
+            </label>
+            <span id="val-pulse" class="slider-value tabular">55%</span>
+          </div>
+          <input id="mix-pulse" class="range-input" type="range" min="0" max="100" value="55" />
+        </div>
+
+        <div class="sheet-divider"></div>
+
+        <div class="slider-item">
+          <div class="slider-top">
+            <label for="mix-master" class="slider-name">Master Volume</label>
+            <span id="val-master" class="slider-value tabular">78%</span>
+          </div>
+          <input id="mix-master" class="range-input" type="range" min="0" max="100" value="78" />
+        </div>
+
+        <div class="segmented-row">
+          <div>
+            <div class="slider-name">Ending Chime</div>
+            <div class="sheet-subtitle">Played when session timer completes</div>
+          </div>
+          <div style="display: flex; align-items: center; gap: 8px">
+            <div class="segmented-control" role="group" aria-label="Ending chime">
+              <button class="seg-btn is-active" type="button" data-chime="bowl">Singing Bowl</button>
+              <button class="seg-btn" type="button" data-chime="fade">Fade Out</button>
+            </div>
+            <button id="btn-preview-bowl" class="subtle-btn" type="button" title="Hear singing bowl">
+              Test
+            </button>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- 2. Breathing Guide Drawer -->
+    <aside
+      id="sheet-breath"
+      class="sheet"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="breath-title"
+    >
+      <div class="sheet-handle" aria-hidden="true"></div>
+      <div class="sheet-header">
+        <div>
+          <h2 id="breath-title" class="sheet-title">Breathwork Tunnel</h2>
+          <p class="sheet-subtitle">Syncs geometric tunnel expansion, exhale ripples, and haptics</p>
+        </div>
+        <button class="close-btn" type="button" data-close-sheet aria-label="Close breathing guide">
+          <svg width="20" height="20" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1.7">
+            <line x1="6" y1="6" x2="18" y2="18" />
+            <line x1="18" y1="6" x2="6" y2="18" />
+          </svg>
+        </button>
+      </div>
+
+      <div class="option-list" id="breath-options">
+        <button class="option-row is-active" type="button" data-breath="off">
+          <div>
+            <div class="option-title">Off</div>
+            <div class="option-desc">Pure full-screen generative visual</div>
+          </div>
+          <span class="option-meta">Ambient</span>
+        </button>
+        <button class="option-row" type="button" data-breath="calm">
+          <div>
+            <div class="option-title">Calm</div>
+            <div class="option-desc">Extended exhale to soften nervous tension</div>
+          </div>
+          <span class="option-meta tabular">4 · 4 · 6</span>
+        </button>
+        <button class="option-row" type="button" data-breath="sleep">
+          <div>
+            <div class="option-title">Sleep</div>
+            <div class="option-desc">Deep parasympathetic wind-down cadence</div>
+          </div>
+          <span class="option-meta tabular">4 · 7 · 8</span>
+        </button>
+        <button class="option-row" type="button" data-breath="even">
+          <div>
+            <div class="option-title">Even</div>
+            <div class="option-desc">Coherent rhythmic balance for steady clarity</div>
+          </div>
+          <span class="option-meta tabular">5 · 5</span>
+        </button>
+        <button class="option-row" type="button" data-breath="box">
+          <div>
+            <div class="option-title">Box</div>
+            <div class="option-desc">Four-part square cadence for grounded focus</div>
+          </div>
+          <span class="option-meta tabular">4 · 4 · 4 · 4</span>
+        </button>
+      </div>
+
+      <div class="toggle-row">
+        <div>
+          <div class="option-title">Tactile Haptics</div>
+          <div class="option-desc">Soft vibration cue on each breath transition</div>
+        </div>
+        <button
+          id="btn-haptics-toggle"
+          class="switch-btn"
+          type="button"
+          role="switch"
+          aria-checked="true"
+          aria-label="Toggle tactile haptics"
+        ></button>
+      </div>
+    </aside>
+
+    <!-- 3. Rooms Drawer (7-Day Programs, Pre-Rooms & Saved Rooms) -->
+    <aside
+      id="sheet-rooms"
+      class="sheet"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="rooms-title"
+    >
+      <div class="sheet-handle" aria-hidden="true"></div>
+      <div class="sheet-header">
+        <div>
+          <h2 id="rooms-title" class="sheet-title">Rooms</h2>
+          <p class="sheet-subtitle" id="rooms-subtitle">
+            Guided 7-day programs, curated pre-rooms, and your saved mixes
+          </p>
+        </div>
+        <button class="close-btn" type="button" data-close-sheet aria-label="Close rooms">
+          <svg width="20" height="20" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1.7">
+            <line x1="6" y1="6" x2="18" y2="18" />
+            <line x1="18" y1="6" x2="6" y2="18" />
+          </svg>
+        </button>
+      </div>
+
+      <!-- Segmented Section Switcher -->
+      <div class="rooms-tabs segmented-control" role="tablist" aria-label="Room categories">
+        <button
+          class="seg-btn is-active"
+          type="button"
+          role="tab"
+          aria-selected="true"
+          data-rooms-tab="programs"
+        >
+          7-Day Program
+        </button>
+        <button
+          class="seg-btn"
+          type="button"
+          role="tab"
+          aria-selected="false"
+          data-rooms-tab="presets"
+        >
+          Pre-Rooms
+        </button>
+        <button
+          class="seg-btn"
+          type="button"
+          role="tab"
+          aria-selected="false"
+          data-rooms-tab="saved"
+        >
+          Saved
+        </button>
+      </div>
+
+      <!-- Panel A: 7-Day Guided Programs -->
+      <div id="rooms-panel-programs" class="rooms-panel is-active" role="tabpanel">
+        <div id="program-selector" class="program-selector" role="tablist" aria-label="Select 7-day program"></div>
+
+        <div class="program-summary">
+          <div class="program-summary-top">
+            <div>
+              <div id="program-title" class="program-title">7-Day Stillness Reset</div>
+              <div id="program-desc" class="option-desc">
+                One curated room each day to calm tension, sharpen focus, and deepen rest.
+              </div>
+            </div>
+            <button id="btn-reset-program" class="text-link-btn" type="button" style="display: none">
+              Reset
+            </button>
+          </div>
+          <div class="program-progress-row">
+            <div class="program-progress-track" aria-hidden="true">
+              <div id="program-progress-fill" class="program-progress-fill" style="width: 0%"></div>
+            </div>
+            <span id="program-progress-label" class="option-meta tabular">0 / 7 days</span>
+          </div>
+        </div>
+
+        <div id="program-days-list" class="option-list"></div>
+      </div>
+
+      <!-- Panel B: Curated Standalone Pre-Rooms -->
+      <div id="rooms-panel-presets" class="rooms-panel" role="tabpanel" hidden>
+        <div id="preset-rooms-list" class="option-list"></div>
+      </div>
+
+      <!-- Panel C: User Saved Rooms -->
+      <div id="rooms-panel-saved" class="rooms-panel" role="tabpanel" hidden>
+        <form id="save-room-form" class="save-room-form">
+          <input
+            id="room-name-input"
+            class="text-input"
+            type="text"
+            maxlength="28"
+            placeholder="Name current room (e.g. Deep Writing)"
+          />
+          <button id="btn-save-room" class="save-room-btn" type="submit">Save</button>
+        </form>
+
+        <div id="saved-rooms-list" class="option-list"></div>
+      </div>
+    </aside>
+
+    <!-- 4. Profile & Local Backup Drawer -->
+    <aside
+      id="sheet-profile"
+      class="sheet"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="profile-title"
+    >
+      <div class="sheet-handle" aria-hidden="true"></div>
+      <div class="sheet-header">
+        <div>
+          <h2 id="profile-title" class="sheet-title">Your Stillroom</h2>
+          <p class="sheet-subtitle" id="profile-circadian-sub">Stored 100% locally on this device</p>
+        </div>
+        <button class="close-btn" type="button" data-close-sheet aria-label="Close profile">
+          <svg width="20" height="20" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1.7">
+            <line x1="6" y1="6" x2="18" y2="18" />
+            <line x1="18" y1="6" x2="6" y2="18" />
+          </svg>
+        </button>
+      </div>
+
+      <div class="stats-strip">
+        <div class="stat-cell">
+          <div class="stat-value" id="stat-phase">Afternoon Dip</div>
+          <div class="stat-label">Circadian Phase</div>
+        </div>
+        <div class="stat-cell">
+          <div class="stat-value tabular" id="stat-minutes">0m</div>
+          <div class="stat-label">Quiet Minutes</div>
+        </div>
+        <div class="stat-cell">
+          <div class="stat-value tabular" id="stat-streak">0d</div>
+          <div class="stat-label">Daily Streak</div>
+        </div>
+      </div>
+
+      <div class="circadian-form" style="margin: 0 0 18px">
+        <div class="field-group">
+          <label class="field-label" for="prof-name">Name</label>
+          <input id="prof-name" class="text-input" type="text" maxlength="32" placeholder="Optional" />
+        </div>
+        <div class="field-row">
+          <div class="field-group">
+            <label class="field-label" for="prof-wake">Wake time</label>
+            <input id="prof-wake" class="time-input tabular" type="time" value="07:00" />
+          </div>
+          <div class="field-group">
+            <label class="field-label" for="prof-sleep">Sleep time</label>
+            <input id="prof-sleep" class="time-input tabular" type="time" value="23:00" />
+          </div>
+        </div>
+      </div>
+
+      <div class="backup-actions">
+        <button id="btn-export-backup" class="subtle-btn" type="button">Export Local Backup</button>
+        <button id="btn-import-backup" class="subtle-btn" type="button">Import Local Backup</button>
+        <input id="input-import-file" type="file" accept="application/json,.json" hidden />
+      </div>
+      <div id="backup-feedback" class="backup-feedback" role="status" aria-live="polite"></div>
+
+      <div id="pwa-install-box" class="install-box" style="display: none">
+        <div>
+          <div class="option-title">Install Stillroom</div>
+          <div class="option-desc">Launch offline from your home screen</div>
+        </div>
+        <button id="btn-pwa-install" class="save-room-btn" type="button">Install App</button>
+      </div>
+      <div id="ios-install-guide" class="ios-guide" style="display: none">
+        To install on iPhone or iPad: tap the <strong>Share</strong> button in Safari, then choose
+        <strong>Add to Home Screen</strong>.
+      </div>
+
+      <div class="profile-footer">
+        <span>Offline-first · Zero tracking</span>
+        <button id="btn-replay-onboarding" class="text-link-btn" type="button">
+          Replay introduction
+        </button>
+      </div>
+    </aside>
+
+    <script type="module" src="/app.js"></script>
+  </body>
+</html>
